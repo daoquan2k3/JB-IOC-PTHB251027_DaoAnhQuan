@@ -35,8 +35,8 @@ jobs:
         image: postgres:15-alpine
         env:
           POSTGRES_DB: fastshop
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
+          POSTGRES_USER: ${{ secrets.DB_USERNAME }}
+          POSTGRES_PASSWORD: ${{ secrets.DB_PASSWORD }}
         ports:
           - 5432:5432
         options: >-
@@ -52,6 +52,9 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
       - name: Run Tests
+        env:
+          DB_USERNAME: ${{ secrets.DB_USERNAME }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
         run: |
           chmod +x product-service/gradlew
           chmod +x order-service/gradlew
