@@ -1,0 +1,74 @@
+version: '3.8'
+
+services:
+  fastshop-db:
+    image: postgres:15-alpine
+    container_name: fastshop-db
+    environment:
+      POSTGRES_USER: ${DB_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_DB: fastshop
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - fastshop-network
+
+  api-gateway:
+    build:
+      context: ./api-gateway
+      dockerfile: Dockerfile
+    container_name: api-gateway
+    ports:
+      - "8088:8080"
+    environment:
+      - PRODUCT_SERVICE_URL=http://product-service:8081
+      - ORDER_SERVICE_URL=http://order-service:8082
+      - EUREKA_URL=http://api-gateway:8761/eureka
+    depends_on:
+      - fastshop-db
+    networks:
+      - fastshop-network
+
+  product-service:
+    build:
+      context: ./product-service
+      dockerfile: Dockerfile
+    container_name: product-service
+    ports:
+      - "8081:8081"
+    environment:
+      - DB_URL=jdbc:postgresql://fastshop-db:5432/fastshop
+      - DB_USERNAME=${DB_USERNAME:-postgres}
+      - DB_PASSWORD=${DB_PASSWORD:-postgres}
+      - EUREKA_URL=http://api-gateway:8761/eureka
+    depends_on:
+      - fastshop-db
+    networks:
+      - fastshop-network
+
+  order-service:
+    build:
+      context: ./order-service
+      dockerfile: Dockerfile
+    container_name: order-service
+    ports:
+      - "8082:8082"
+    environment:
+      - DB_URL=jdbc:postgresql://fastshop-db:5432/fastshop
+      - DB_USERNAME=${DB_USERNAME:-postgres}
+      - DB_PASSWORD=${DB_PASSWORD:-postgres}
+      - PRODUCT_SERVICE_URL=http://product-service:8081
+      - EUREKA_URL=http://api-gateway:8761/eureka
+    depends_on:
+      - fastshop-db
+    networks:
+      - fastshop-network
+
+networks:
+  fastshop-network:
+    driver: bridge
+
+volumes:
+  postgres_data:
